@@ -552,6 +552,14 @@ function SliceAndDice.prototype:UpdateDurationBar(event, unit)
 	-- first, set the cached upper limit of SnD duration
 	CurrMaxSnDDuration = self:GetMaxBuffTime(maxComboPoints)
 
+	if IceHUD.CanAccessValue(points) then
+		PotentialSnDDuration = self:GetMaxBuffTime(points)
+		if PotentialSnDDuration ~= 0 then
+			LastValidPotentialSnDDuration = PotentialSnDDuration
+			LastKnownComboPoints = points
+		end
+	end
+
 	if event then
 		self:UpdateSliceAndDice()
 	end
@@ -571,12 +579,6 @@ function SliceAndDice.prototype:UpdateDurationBar(event, unit)
 	end
 
 	if self.moduleSettings.durationAlpha > 0 then
-		PotentialSnDDuration = self:GetMaxBuffTime(points)
-		if PotentialSnDDuration ~= 0 then
-			LastValidPotentialSnDDuration = PotentialSnDDuration
-			LastKnownComboPoints = points
-		end
-
 		-- compute the scale from the current number of combo points
 		local scale = IceHUD:Clamp(PotentialSnDDuration / CurrMaxSnDDuration, 0, 1)
 
