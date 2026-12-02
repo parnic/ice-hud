@@ -590,7 +590,7 @@ function IceCore.prototype:RenameDynamicModule(module, newName)
 		IceHUD_Options:GenerateModuleOptions()
 	end
 
-	LibStub("AceConfigDialog-3.0"):SelectGroup("IceHUD", "modules", newName)
+	IceHUD:SelectModuleGroup(newName)
 end
 
 

@@ -499,7 +499,7 @@ function IceHUD:OnInitialize()
 
 	self:NotifyNewDb()
 
-	ConfigDialog:SetDefaultSize("IceHUD", 775, 650)
+	ConfigDialog:SetDefaultSize("IceHUD", IceHUD.WowForever and 850 or 775, IceHUD.WowForever and 700 or 650)
 	self:RegisterChatCommand("icehud", function()
 			if not UnitAffectingCombat("player") then
 				IceHUD:OpenConfig()
@@ -539,6 +539,31 @@ function IceHUD:NotifyOptionsChange()
 	if ACR then
 		ACR:NotifyChange("IceHUD")
 	end
+	self:RefreshOptionsPreview()
+end
+
+function IceHUD:RefreshOptionsPreview()
+	if IceHUD_Options and IceHUD_Options.RefreshPreviews then
+		IceHUD_Options.RefreshPreviews()
+	end
+end
+
+function IceHUD:SelectModuleGroup(elementName)
+	if not ConfigDialog then
+		return
+	end
+	if IceHUD.WowForever and IceHUD_Options and IceHUD_Options.GetPageForModule then
+		local page = IceHUD_Options:GetPageForModule(elementName)
+		if page == "custom" then
+			ConfigDialog:SelectGroup("IceHUD", "custom", elementName)
+		elseif page then
+			ConfigDialog:SelectGroup("IceHUD", page)
+		else
+			ConfigDialog:SelectGroup("IceHUD", "class")
+		end
+		return
+	end
+	ConfigDialog:SelectGroup("IceHUD", "modules", elementName)
 end
 
 function IceHUD:OnEnable(isFirst)
@@ -1042,7 +1067,7 @@ function IceHUD:CreateCustomModuleAndNotify(moduleKey, settings)
 
 	if newMod ~= nil then
 		IceHUD.IceCore:AddNewDynamicModule(newMod, settings)
-		ConfigDialog:SelectGroup("IceHUD", "modules", newMod.elementName)
+		IceHUD:SelectModuleGroup(newMod.elementName)
 		StaticPopup_Show(popupMsg)
 	end
 end

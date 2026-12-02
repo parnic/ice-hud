@@ -189,6 +189,8 @@ function IceBarElement.prototype:GetDefaultSettings()
 	settings["bAllowExpand"] = true
 	settings["textVerticalGap"] = 0
 	settings["barTextureOverride"] = IceHUD.validBarList[1]
+	settings["shouldUseBgOverride"] = false
+	settings["barBgTextureOverride"] = IceHUD.validBarList[1]
 
 	return settings
 end
@@ -494,6 +496,9 @@ do
 			disabled = function()
 				return not self:IsEnabled()
 			end,
+			hidden = function()
+				return IceHUD.WowForever
+			end,
 			order = 30.07
 		}
 
@@ -513,8 +518,84 @@ do
 			disabled = function()
 				return not self:IsEnabled() or not self.moduleSettings.shouldUseOverride
 			end,
+			hidden = function()
+				return IceHUD.WowForever
+			end,
 			values = IceHUD.validBarList,
 			order = 30.08
+		}
+
+		opts["barTexture"] =
+		{
+			type = 'select',
+			name = L["Texture"],
+			get = function()
+				if self.moduleSettings.shouldUseOverride and self.moduleSettings.barTextureOverride then
+					return self.moduleSettings.barTextureOverride
+				end
+				return "DEFAULT"
+			end,
+			set = function(info, value)
+				if value == "DEFAULT" then
+					self.moduleSettings.shouldUseOverride = false
+				else
+					self.moduleSettings.shouldUseOverride = true
+					self.moduleSettings.barTextureOverride = value
+				end
+				self:NotifyBarOverrideChanged()
+				self:Redraw()
+			end,
+			disabled = function()
+				return not self:IsEnabled()
+			end,
+			hidden = function()
+				return not IceHUD.WowForever
+			end,
+			values = function()
+				local values = { DEFAULT = L["Default"] }
+				local list = IceHUD.validBarList
+				for i = 1, #list do
+					values[list[i]] = list[i]
+				end
+				return values
+			end,
+			order = 30.071
+		}
+
+		opts["barBgTexture"] =
+		{
+			type = 'select',
+			name = L["Background"],
+			get = function()
+				if self.moduleSettings.shouldUseBgOverride and self.moduleSettings.barBgTextureOverride then
+					return self.moduleSettings.barBgTextureOverride
+				end
+				return "DEFAULT"
+			end,
+			set = function(info, value)
+				if value == "DEFAULT" then
+					self.moduleSettings.shouldUseBgOverride = false
+				else
+					self.moduleSettings.shouldUseBgOverride = true
+					self.moduleSettings.barBgTextureOverride = value
+				end
+				self:Redraw()
+			end,
+			disabled = function()
+				return not self:IsEnabled()
+			end,
+			hidden = function()
+				return not IceHUD.WowForever
+			end,
+			values = function()
+				local values = { DEFAULT = L["Default"] }
+				local list = IceHUD.validBarList
+				for i = 1, #list do
+					values[list[i]] = list[i]
+				end
+				return values
+			end,
+			order = 30.072
 		}
 		opts["barRotate"] =
 		{
@@ -1036,6 +1117,7 @@ end
 -- OVERRIDE
 function IceBarElement.prototype:Redraw()
 	IceBarElement.super.prototype.Redraw(self)
+	IceHUD:RefreshOptionsPreview()
 
 	if (not self.moduleSettings.enabled) then
 		return
@@ -1168,7 +1250,7 @@ function IceBarElement.prototype:CreateBackground()
 		self.frame.bg = self.frame:CreateTexture(nil, "BACKGROUND")
 	end
 
-	self.frame.bg:SetTexture(IceElement.TexturePath .. self:GetMyBarTextureName() .."BG")
+	self.frame.bg:SetTexture(IceElement.TexturePath .. self:GetMyBarBgTextureName() .."BG")
 	self.frame.bg:SetBlendMode(self.settings.barBgBlendMode)
 
 	if rotated then
@@ -1516,6 +1598,13 @@ function IceBarElement.prototype:GetMyBarTextureName()
 	else
 		return self.settings.barTexture
 	end
+end
+
+function IceBarElement.prototype:GetMyBarBgTextureName()
+	if self.moduleSettings.shouldUseBgOverride and self.moduleSettings.barBgTextureOverride then
+		return self.moduleSettings.barBgTextureOverride
+	end
+	return self:GetMyBarTextureName()
 end
 
 

@@ -798,6 +798,9 @@ IceHUD_Options.options = options
 
 function IceHUD_Options:GenerateModuleOptions(firstLoad)
 	self.options.args.modules.args = IceHUD.IceCore:GetModuleOptions()
+	if IceHUD.WowForever then
+		self:ApplyForeverLayout()
+	end
 	if not firstLoad then
 		IceHUD:NotifyOptionsChange()
 	end

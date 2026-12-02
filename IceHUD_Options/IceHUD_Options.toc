@@ -23,4 +23,7 @@
 Json.lua
 JsonDecode.lua
 JsonEncode.lua
+AceGUI-IceHUD_UnitPreview.lua
+Preview.lua
+UnitPages.lua
 Options.lua
