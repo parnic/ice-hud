@@ -40,7 +40,7 @@ if IceHUD.HasNativeSwingTimer then
 end
 
 -- Constructor --
-function SwingTimer.prototype:init(name, defaultHand, defaultOffset)
+function SwingTimer.prototype:init(name, defaultHand, defaultOffset, defaultColor)
 	SwingTimer.super.prototype.init(self, name or "SwingTimer")
 
 	self.unit = "player"
@@ -49,7 +49,8 @@ function SwingTimer.prototype:init(name, defaultHand, defaultOffset)
 	self.defaultHand = defaultHand or "MainHand"
 	self.defaultOffset = defaultOffset or 7
 
-	self:SetDefaultColor(self.elementName, 0.9, 0.6, 0.1)
+	local color = defaultColor or {0.9, 0.6, 0.1}
+	self:SetDefaultColor(self.elementName, color[1], color[2], color[3])
 end
 
 -- OVERRIDE
@@ -270,5 +271,5 @@ end
 -- Load us up
 if IceHUD.CanTrackSwings then
 	IceHUD.SwingTimer = SwingTimer:new()
-	IceHUD.SwingTimer2 = SwingTimer:new("SwingTimer2", handNames.Ranged and "Ranged" or "OffHand", 8)
+	IceHUD.SwingTimer2 = SwingTimer:new("SwingTimer2", handNames.Ranged and "Ranged" or "OffHand", 8, {0.6, 0.3, 0.9})
 end
