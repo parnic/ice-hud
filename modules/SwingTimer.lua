@@ -40,14 +40,16 @@ if IceHUD.HasNativeSwingTimer then
 end
 
 -- Constructor --
-function SwingTimer.prototype:init()
-	SwingTimer.super.prototype.init(self, "SwingTimer")
+function SwingTimer.prototype:init(name, defaultHand, defaultOffset)
+	SwingTimer.super.prototype.init(self, name or "SwingTimer")
 
 	self.unit = "player"
 	self.startTime = nil
 	self.duration = nil
+	self.defaultHand = defaultHand or "MainHand"
+	self.defaultOffset = defaultOffset or 7
 
-	self:SetDefaultColor("SwingTimer", 0.9, 0.6, 0.1)
+	self:SetDefaultColor(self.elementName, 0.9, 0.6, 0.1)
 end
 
 -- OVERRIDE
@@ -74,14 +76,14 @@ function SwingTimer.prototype:GetDefaultSettings()
 
 	settings["enabled"] = false
 	settings["side"] = IceCore.Side.Left
-	settings["offset"] = 7
+	settings["offset"] = self.defaultOffset
 	settings["shouldAnimate"] = false
 	settings["hideAnimationSettings"] = true
 	settings["lowThreshold"] = 0
 	settings["usesDogTagStrings"] = false
 	settings["bHideMarkerSettings"] = true
 	settings["bAllowExpand"] = false
-	settings["hand"] = "MainHand"
+	settings["hand"] = self.defaultHand
 	settings["showRemaining"] = true
 
 	return settings
@@ -161,7 +163,7 @@ function SwingTimer.prototype:StartSwing(duration)
 	self.startTime = GetTime()
 	self.duration = duration
 
-	self:UpdateBar(0, "SwingTimer")
+	self:UpdateBar(0, self.elementName)
 	self:Show(true)
 	self:ConditionalSetupUpdate()
 end
@@ -242,7 +244,7 @@ function SwingTimer.prototype:MyOnUpdate()
 		return
 	end
 
-	self:UpdateBar(IceHUD:Clamp((self.duration - remaining) / self.duration, 0, 1), "SwingTimer")
+	self:UpdateBar(IceHUD:Clamp((self.duration - remaining) / self.duration, 0, 1), self.elementName)
 
 	if self.moduleSettings.showRemaining then
 		self:SetBottomText1(string.format("%.1f", remaining))
@@ -252,7 +254,7 @@ end
 function SwingTimer.prototype:CreateFrame()
 	SwingTimer.super.prototype.CreateFrame(self)
 
-	self:SetBarColorRGBA(self:GetColor("SwingTimer", 0.8))
+	self:SetBarColorRGBA(self:GetColor(self.elementName, 0.8))
 end
 
 function SwingTimer.prototype:ToggleMoveHint()
@@ -268,4 +270,5 @@ end
 -- Load us up
 if IceHUD.CanTrackSwings then
 	IceHUD.SwingTimer = SwingTimer:new()
+	IceHUD.SwingTimer2 = SwingTimer:new("SwingTimer2", handNames.Ranged and "Ranged" or "OffHand", 8)
 end

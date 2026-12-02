@@ -3,6 +3,7 @@
 ## v1.17.34
 
 - Fix Slice and Dice not showing in combat on Secrets-enabled clients (Midnight, Forever) when the potential duration display was disabled.
+- Add SwingTimer2 module for tracking a second swing timer (melee + ranged, for example).
 
 ## v1.17.33
 
