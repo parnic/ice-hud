@@ -101,10 +101,14 @@ function HarmonyPower.prototype:GetRuneTexture(rune)
 	return "Interface\\PlayerFrame\\MonkUI"
 end
 
+local function GetBlizzFrame()
+	return MonkHarmonyBarFrame or MonkHarmonyBar
+end
+
 function HarmonyPower.prototype:ShowBlizz()
-	local frame = MonkHarmonyBarFrame
-	if frame == nil then
-		frame = MonkHarmonyBar
+	local frame = GetBlizzFrame()
+	if not frame then
+		return
 	end
 
 	frame:Show()
@@ -112,9 +116,9 @@ function HarmonyPower.prototype:ShowBlizz()
 end
 
 function HarmonyPower.prototype:HideBlizz()
-	local frame = MonkHarmonyBarFrame
-	if frame == nil then
-		frame = MonkHarmonyBar
+	local frame = GetBlizzFrame()
+	if not frame then
+		return
 	end
 
 	frame:Hide()

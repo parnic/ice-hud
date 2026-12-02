@@ -603,6 +603,10 @@ function Runes.prototype:GetAlphaAdd()
 end
 
 function Runes.prototype:ShowBlizz()
+	if not RuneFrame then
+		return
+	end
+
 	RuneFrame:Show()
 
 	RuneFrame:GetScript("OnLoad")(RuneFrame)
@@ -620,7 +624,7 @@ local function hook_playerframe()
 end
 
 function Runes.prototype:HideBlizz()
-	if not PlayerFrame_HideVehicleTexture then
+	if not RuneFrame or not PlayerFrame_HideVehicleTexture then
 		return
 	end
 
