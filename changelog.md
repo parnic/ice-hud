@@ -4,6 +4,7 @@
 
 - Fix Slice and Dice not showing in combat on Secrets-enabled clients (Midnight, Forever) when the potential duration display was disabled.
 - Add SwingTimer2 module for tracking a second swing timer (melee + ranged, for example).
+- Fix an error in TargetHealth caused by Midnight patch 12.1.7.
 
 ## v1.17.33
 

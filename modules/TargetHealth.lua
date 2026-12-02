@@ -1080,6 +1080,14 @@ function IceTargetHealth.prototype:ShowBlizz()
 		self.OriginalTargetFrameOnEvent = nil
 		if TargetFrame.Update then TargetFrame:Update() end
 	end
+	self:ShowBlizzComboFrame()
+end
+
+function IceTargetHealth.prototype:ShowBlizzComboFrame()
+	if not ComboFrame then
+		return
+	end
+
 	ComboFrame:SetParent(self.OriginalComboFrameParent or UIParent)
 end
 
@@ -1089,10 +1097,6 @@ function IceTargetHealth.prototype:HideBlizz()
 		self.TargetFrameParent = CreateFrame("Frame")
 		self.TargetFrameParent:Hide()
 	end
-	if not self.ComboFrameParent then
-		self.ComboFrameParent = CreateFrame("Frame")
-		self.ComboFrameParent:Hide()
-	end
 
 	self.OriginalTargetFrameParent = TargetFrame:GetParent()
 	TargetFrame:SetParent(self.TargetFrameParent)
@@ -1100,6 +1104,19 @@ function IceTargetHealth.prototype:HideBlizz()
 	if not self.OriginalTargetFrameOnEvent then
 		self.OriginalTargetFrameOnEvent = TargetFrame:GetScript("OnEvent")
 		TargetFrame:SetScript("OnEvent", nil)
+	end
+
+	self:HideBlizzComboFrame()
+end
+
+function IceTargetHealth.prototype:HideBlizzComboFrame()
+	if not ComboFrame then
+		return
+	end
+
+	if not self.ComboFrameParent then
+		self.ComboFrameParent = CreateFrame("Frame")
+		self.ComboFrameParent:Hide()
 	end
 
 	self.OriginalComboFrameParent = ComboFrame:GetParent()
