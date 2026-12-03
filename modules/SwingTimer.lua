@@ -164,6 +164,7 @@ function SwingTimer.prototype:StartSwing(duration)
 	self.startTime = GetTime()
 	self.duration = duration
 
+	self:HideStaleFill()
 	self:UpdateBar(0, self.elementName)
 	self:Show(true)
 	self:ConditionalSetupUpdate()
@@ -175,9 +176,33 @@ function SwingTimer.prototype:ShouldShowBar()
 	return self:IsInConfigMode() or self.startTime ~= nil
 end
 
+-- Every swing hides the empty bar and shows it again a frame later, and a StatusBar draws the
+-- fill it had before being hidden for its first frame back, so keep it invisible until that passes.
+function SwingTimer.prototype:HideStaleFill()
+	if not self.barFrame.isStatusBar then
+		return
+	end
+
+	self.barFrame:SetAlpha(0)
+	self.revealPending = true
+end
+
+function SwingTimer.prototype:RevealFill()
+	if not self.revealPending or not self.barFrame:IsShown() then
+		return
+	end
+
+	self.revealPending = nil
+	C_Timer.After(0, function()
+		self.barFrame:SetAlpha(1)
+	end)
+end
+
 function SwingTimer.prototype:StopSwing()
 	self.startTime = nil
 	self.duration = nil
+	self.revealPending = nil
+	self.barFrame:SetAlpha(1)
 
 	-- Hand the label IceCore put under the bar back to it, now that there is no time to show.
 	self:SetBottomText1(self:IsInConfigMode() and self.elementName or nil)
@@ -246,6 +271,7 @@ function SwingTimer.prototype:MyOnUpdate()
 	end
 
 	self:UpdateBar(IceHUD:Clamp((self.duration - remaining) / self.duration, 0, 1), self.elementName)
+	self:RevealFill()
 
 	if self.moduleSettings.showRemaining then
 		self:SetBottomText1(string.format("%.1f", remaining))
