@@ -290,6 +290,7 @@ end
 
 function StaggerBar.prototype:UpdateStaggerBar()
 	if self:IsInConfigMode() then
+		self:SetStaggerRange(false)
 		self:Show(true)
 		self:UpdateBar(0.25, "Stagger")
 		return
@@ -297,10 +298,15 @@ function StaggerBar.prototype:UpdateStaggerBar()
 
 	if self.healthCurve then
 		local stagger = UnitStagger(self.unit)
-		---@diagnostic disable-next-line: undefined-field
-		local eval = self.healthCurve:Evaluate(stagger)
-
-		self:UpdateBar(eval, "Stagger")
+		if IceHUD.CanAccessValue(stagger) then
+			self:SetStaggerRange(false)
+			---@diagnostic disable-next-line: undefined-field
+			self:UpdateBar(self.healthCurve:Evaluate(stagger), "Stagger")
+		else
+			-- curve results lose the secret's Quantity tag, which SetValue requires
+			self:SetStaggerRange(true)
+			self:UpdateBar(stagger, "Stagger")
+		end
 		self:UpdateShown()
 		return
 	end
@@ -361,6 +367,11 @@ function StaggerBar.prototype:UpdateCurves()
 	elseif self.healthCurveInitialized then
 		return
 	end
+	self.staggerMax = hpMax
+	self.hasStaggerMax = true
+	if self.rawStaggerRange then
+		self.barFrame:SetMinMaxValues(0, hpMax)
+	end
 	---@diagnostic disable-next-line: undefined-field
 	self.healthCurve:ClearPoints()
 	---@diagnostic disable-next-line: undefined-field
@@ -369,6 +380,24 @@ function StaggerBar.prototype:UpdateCurves()
 	self.healthCurve:AddPoint(hpMax, 1)
 
 	self.healthCurveInitialized = true
+end
+
+function StaggerBar.prototype:SetStaggerRange(raw)
+	if not self.barFrame or not self.barFrame.SetMinMaxValues or not self.hasStaggerMax then
+		return
+	end
+
+	raw = raw and true or false
+	if self.rawStaggerRange == raw then
+		return
+	end
+
+	self.rawStaggerRange = raw
+	if raw then
+		self.barFrame:SetMinMaxValues(0, self.staggerMax)
+	else
+		self.barFrame:SetMinMaxValues(0, 1)
+	end
 end
 
 function StaggerBar.prototype:UpdateTimerFrame(event, unit, fromUpdate)

@@ -1307,6 +1307,10 @@ local function InstallStatusBarForwarding(bar)
 	local baseSetValue = bar.SetValue
 	bar.SetValue = function(self, ...)
 		baseSetValue(self, ...)
+		-- GetValue() drops the secret's Quantity tag, so keep the original to resync fillDriver2
+		self.lastFillValue = ...
+		self.hasLastFillValue = true
+		self.lastFillTimerArgs = nil
 		if self.fillDriver2 then
 			self.fillDriver2:SetValue(...)
 		end
@@ -1316,6 +1320,7 @@ local function InstallStatusBarForwarding(bar)
 	if baseSetTimerDuration then
 		bar.SetTimerDuration = function(self, ...)
 			baseSetTimerDuration(self, ...)
+			self.lastFillTimerArgs = {...}
 			if self.fillDriver2 then
 				self.fillDriver2:SetTimerDuration(...)
 			end
@@ -1500,7 +1505,11 @@ function IceBarElement.prototype:LayoutStatusBarFill(frame)
 		ApplyStatusBarRange(frame)
 	end
 	if expand then
-		driver2:SetValue(frame:GetValue())
+		if frame.lastFillTimerArgs then
+			driver2:SetTimerDuration(unpack(frame.lastFillTimerArgs))
+		elseif frame.hasLastFillValue then
+			driver2:SetValue(frame.lastFillValue)
+		end
 	end
 
 	return true
