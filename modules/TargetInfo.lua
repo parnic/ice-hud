@@ -1577,9 +1577,22 @@ function IceTargetInfo.prototype:ApplyAuraButtonSettings(record, description)
 	end
 
 	record.icon:SetTexCoord(zoom, 1-zoom, zoom, 1-zoom)
-	record.cooldown:SetHideCountdownNumbers(self.moduleSettings.forceHideCooldownNumbers)
+	self:ApplyHideCooldownNumbers(record, record.cooldown)
 	self:FontFactory(self.moduleSettings.stackFontSize, record.button, record.stack, "OUTLINE")
 	self:ApplyAuraCooldownAlpha(record)
+end
+
+-- Cooldown text addons hide these numbers to draw their own, so ours is only pushed when it
+-- changes rather than reasserted on every pass.
+function IceTargetInfo.prototype:ApplyHideCooldownNumbers(holder, cooldown)
+	local hide = self.moduleSettings.forceHideCooldownNumbers
+
+	if holder.hideCooldownNumbers == hide or not cooldown.SetHideCountdownNumbers then
+		return
+	end
+
+	cooldown:SetHideCountdownNumbers(hide)
+	holder.hideCooldownNumbers = hide
 end
 
 function IceTargetInfo.prototype:CreateAuraContainer(aura, auraFrame, point)
@@ -1827,9 +1840,7 @@ do
 				iconFrames[i].cd = cooldown
 			end
 
-			if iconFrames[i].cd.SetHideCountdownNumbers then
-				iconFrames[i].cd:SetHideCountdownNumbers(self.moduleSettings.forceHideCooldownNumbers)
-			end
+			self:ApplyHideCooldownNumbers(iconFrames[i], iconFrames[i].cd)
 
 			-- Rokiyo: Can't locally buffering these until I'm sure they exist :(
 			local frame = iconFrames[i]

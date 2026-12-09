@@ -417,10 +417,8 @@ function PlayerInfo.prototype:ReapplyWeaponEnchantSettings()
 	if not self.frame.weaponEnchantFrame then
 		return
 	end
-	for i=1,#self.frame.weaponEnchantFrame.iconFrames do
-		if self.frame.weaponEnchantFrame.iconFrames[i].cd.SetHideCountdownNumbers then
-			self.frame.weaponEnchantFrame.iconFrames[i].cd:SetHideCountdownNumbers(self.moduleSettings.forceHideCooldownNumbers)
-		end
+	for _, frame in ipairs(self.frame.weaponEnchantFrame.iconFrames) do
+		self:ApplyHideCooldownNumbers(frame, frame.cd)
 	end
 end
 
