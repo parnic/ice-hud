@@ -13,6 +13,12 @@ local bReadyToRegisterModules = false
 
 local LoadAddOn = C_AddOns and C_AddOns.LoadAddOn or LoadAddOn
 
+-- Public callbacks for other addons, e.g. IceHUD.RegisterCallback(myAddon, "AuraCooldownCreated", handler).
+--   AuraCooldownCreated(event, cooldown, unit, auraType): a Cooldown on one of IceHUD's aura container
+--   buttons was just created. The game locks these buttons once this returns while auras are secret,
+--   so this is the one guaranteed chance to style the cooldown (countdown font, hidden numbers, etc).
+IceHUD.callbacks = LibStub("CallbackHandler-1.0"):New(IceHUD)
+
 IceHUD.UnpackAuraData = function(auraData)
 	if not auraData then
 		return nil

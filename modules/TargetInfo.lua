@@ -1544,6 +1544,7 @@ function IceTargetInfo.prototype:InitializeAuraButton(aura, container, key, butt
 	-- The container starts drawing a region the moment it's handed one, and an unconfigured
 	-- region raises rather than drawing nothing, so everything is set up before handover.
 	self:ApplyAuraButtonSettings(record, description)
+	IceHUD.callbacks:Fire("AuraCooldownCreated", cooldown, self.unit, aura)
 
 	button:SetIcon(icon)
 	button:SetDurationCooldown(cooldown)
