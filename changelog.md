@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.17.36
+
+- Fix TargetMana showing for targets that don't use any type of power on Secrets-enabled clients.
+
 ## v1.17.35
 
 - Fix SwingTimer briefly flashing full at the start of each swing on Secrets-enabled clients.

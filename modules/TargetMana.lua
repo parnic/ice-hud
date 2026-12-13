@@ -108,6 +108,7 @@ function IceTargetMana.prototype:Update(unit)
 	IceTargetMana.super.prototype.Update(self)
 
 	if self:IsInConfigMode() then
+		self.masterFrame:SetAlpha(1)
 		self:Show(true)
 		return
 	end
@@ -117,12 +118,17 @@ function IceTargetMana.prototype:Update(unit)
 		return
 	end
 
-	if IceHUD.CanAccessValue(self.maxMana) and self.maxMana == 0 then
-		self:Show(false)
-		return
+	if IceHUD.CanAccessValue(self.maxMana) then
+		self.masterFrame:SetAlpha(1)
+		if self.maxMana == 0 then
+			self:Show(false)
+			return
+		end
 	else
-		self:Show(true)
+		-- SetAlpha clamps the secret max to [0, 1], hiding the bar only when the unit has no power
+		self.masterFrame:SetAlpha(self.maxMana)
 	end
+	self:Show(true)
 
 	local prevManaType = self.manaType
 	self.manaType = UnitPowerType(self.unit)
