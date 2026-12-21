@@ -8,6 +8,22 @@ if not IsAddOnLoaded and C_AddOns then
 	IsAddOnLoaded = C_AddOns.IsAddOnLoaded
 end
 
+local TargetFrameEvents = {
+	"PLAYER_ENTERING_WORLD",
+	"PLAYER_TARGET_CHANGED",
+	"PLAYER_FLAGS_CHANGED",
+	"GROUP_ROSTER_UPDATE",
+	"INSTANCE_ENCOUNTER_ENGAGE_UNIT",
+	"RAID_TARGET_UPDATE",
+	"UNIT_AURA",
+	"UNIT_CLASSIFICATION_CHANGED",
+	"UNIT_FACTION",
+	"UNIT_HEALTH",
+	"UNIT_LEVEL",
+	"UNIT_TARGET",
+	"UNIT_TARGETABLE_CHANGED",
+}
+
 IceTargetHealth.prototype.color = nil
 IceTargetHealth.prototype.determineColor = true
 IceTargetHealth.prototype.registerEvents = true
@@ -1075,10 +1091,15 @@ end
 
 function IceTargetHealth.prototype:ShowBlizz()
 	TargetFrame:SetParent(self.OriginalTargetFrameParent or UIParent)
-	if self.OriginalTargetFrameOnEvent then
-		TargetFrame:SetScript("OnEvent", self.OriginalTargetFrameOnEvent)
-		self.OriginalTargetFrameOnEvent = nil
-		if TargetFrame.Update then TargetFrame:Update() end
+	if self.suspendedTargetFrameEvents then
+		for _, reg in ipairs(self.suspendedTargetFrameEvents) do
+			if reg.unit1 then
+				TargetFrame:RegisterUnitEvent(reg.event, reg.unit1, reg.unit2)
+			else
+				TargetFrame:RegisterEvent(reg.event)
+			end
+		end
+		self.suspendedTargetFrameEvents = nil
 	end
 	self:ShowBlizzComboFrame()
 end
@@ -1101,9 +1122,15 @@ function IceTargetHealth.prototype:HideBlizz()
 	self.OriginalTargetFrameParent = TargetFrame:GetParent()
 	TargetFrame:SetParent(self.TargetFrameParent)
 
-	if not self.OriginalTargetFrameOnEvent then
-		self.OriginalTargetFrameOnEvent = TargetFrame:GetScript("OnEvent")
-		TargetFrame:SetScript("OnEvent", nil)
+	if not self.suspendedTargetFrameEvents then
+		self.suspendedTargetFrameEvents = {}
+		for _, event in ipairs(TargetFrameEvents) do
+			local registered, unit1, unit2 = TargetFrame:IsEventRegistered(event)
+			if registered then
+				table.insert(self.suspendedTargetFrameEvents, {event = event, unit1 = unit1, unit2 = unit2})
+				TargetFrame:UnregisterEvent(event)
+			end
+		end
 	end
 
 	self:HideBlizzComboFrame()

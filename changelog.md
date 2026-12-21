@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.17.37
+
+- Fix "attempt to compare a secret number value" errors from Blizzard's target frame after re-showing it from the TargetHealth module on Secrets-enabled clients.
+
 ## v1.17.36
 
 - Fix TargetMana showing for targets that don't use any type of power on Secrets-enabled clients.
