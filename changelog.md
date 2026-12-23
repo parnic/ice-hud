@@ -3,6 +3,7 @@
 ## v1.17.38
 
 - Fix "Secret value does not have an allowed capability" errors on 12.2.
+- Fix the Astral Power bar not treating 50 as its out-of-combat resting point with Nature's Balance talented on Secrets-enabled clients.
 
 ## v1.17.37
 

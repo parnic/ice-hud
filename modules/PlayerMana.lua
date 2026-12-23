@@ -33,6 +33,8 @@ PlayerMana.prototype.previousMana = nil
 PlayerMana.prototype.fiveSecondRuleStart = nil
 
 local FIVE_SECOND_RULE_DURATION = 5
+local NATURES_BALANCE_ASTRAL_POWER = 50
+local NATURES_BALANCE_SPELL_ID = 202430
 local GetSpellPowerCost = C_Spell and C_Spell.GetSpellPowerCost or GetSpellPowerCost
 
 -- Constructor --
@@ -240,6 +242,9 @@ function PlayerMana.prototype:Enable(core)
 	self:SetupOnUpdate(true)
 
 	self:RegisterEvent("UNIT_DISPLAYPOWER", "ManaType")
+	if IceHUD.WowVer >= 80000 then
+		self:RegisterEvent("SPELLS_CHANGED", "TalentsChanged")
+	end
 
 	self:ManaType(nil, self.unit)
 end
@@ -391,12 +396,55 @@ function PlayerMana.prototype:TreatEmptyAsFull()
 		or self.manaType == SPELL_POWER_FURY or self.manaType == SPELL_POWER_PAIN or self.manaType == SPELL_POWER_MAELSTROM))
 end
 
+function PlayerMana.prototype:HasNaturesBalance()
+	return IceHUD.WowVer >= 80000 and self.manaType == SPELL_POWER_LUNAR_POWER and IceHUD.IsPlayerSpell(NATURES_BALANCE_SPELL_ID)
+end
+
+function PlayerMana.prototype:GetMaxAstralPower()
+	local maxPower = UnitPowerMax(self.unit, SPELL_POWER_LUNAR_POWER)
+	if IceHUD.CanAccessValue(maxPower) and maxPower > 0 then
+		return maxPower
+	end
+
+	return 100
+end
+
+-- slightly under the baseline so that float rounding can't leave a resting bar short of it
+function PlayerMana.prototype:GetNaturesBalanceScale(maxPower)
+	return (NATURES_BALANCE_ASTRAL_POWER - 0.05) / maxPower
+end
+
 function PlayerMana.prototype:IsFull(scale)
-	if IceHUD.WowVer >= 80000 and self.manaType == SPELL_POWER_LUNAR_POWER and IceHUD.IsPlayerSpell(202430) and IceHUD.CanAccessValue(scale) then
-		return scale - 0.5 >= 0
+	if self:HasNaturesBalance() and IceHUD.CanAccessValue(scale) then
+		return scale >= self:GetNaturesBalanceScale(self:GetMaxAstralPower())
 	end
 
 	return PlayerMana.super.prototype.IsFull(self, scale)
+end
+
+-- OVERRIDE
+function PlayerMana.prototype:UpdateAlphaCurves()
+	if not self.oocNotFullCurve or not self:HasNaturesBalance() then
+		return PlayerMana.super.prototype.UpdateAlphaCurves(self)
+	end
+
+	self.alphaCurveMaxPower = self:GetMaxAstralPower()
+	local restingScale = self:GetNaturesBalanceScale(self.alphaCurveMaxPower)
+
+	self.oocNotFullCurve:ClearPoints()
+	IceHUD.AddAlphaPoint(self.oocNotFullCurve, 0, self.settings.alphaNotFull)
+	IceHUD.AddAlphaPoint(self.oocNotFullCurve, restingScale - 0.00001, self.settings.alphaNotFull)
+	IceHUD.AddAlphaPoint(self.oocNotFullCurve, restingScale, self.settings.alphaooc)
+
+	self.oocNotFullCurveBg:ClearPoints()
+	IceHUD.AddAlphaPoint(self.oocNotFullCurveBg, 0, self.settings.alphaNotFullbg)
+	IceHUD.AddAlphaPoint(self.oocNotFullCurveBg, restingScale - 0.00001, self.settings.alphaNotFullbg)
+	IceHUD.AddAlphaPoint(self.oocNotFullCurveBg, restingScale, self.settings.alphaoocbg)
+end
+
+function PlayerMana.prototype:TalentsChanged()
+	self:UpdateAlphaCurves()
+	self:Update(self.unit)
 end
 
 function PlayerMana.prototype:UpdateEvent(event, unit, powertype)
@@ -408,6 +456,10 @@ function PlayerMana.prototype:Update(unit, powertype)
 		return
 	end
 	PlayerMana.super.prototype.Update(self)
+
+	if self:HasNaturesBalance() and self.alphaCurveMaxPower ~= self:GetMaxAstralPower() then
+		self:UpdateAlphaCurves()
+	end
 
 	if powertype == "ENERGY" then
 		self:UpdateEnergy(nil, unit)
