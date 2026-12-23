@@ -122,8 +122,8 @@ function IceTargetAbsorb.prototype:UpdateAbsorbAmount(event, unit)
 		UnitGetDetailedHealPrediction(self.unit, nil, self.calculator)
 		---@diagnostic disable-next-line: undefined-field
 		local amount = self.calculator:GetDamageAbsorbs()
-		-- amount can be secret; SetAlpha clamps it to [0, 1], hiding the module only when it's 0
-		self.masterFrame:SetAlpha(amount)
+		-- amount can be secret, so hide the module at 0 through alpha
+		self.masterFrame:SetAlpha(IceHUD.AmountToAlpha(amount))
 
 		if IceHUD.CanAccessValue(amount) and amount <= 0 then
 			self:Show(false)

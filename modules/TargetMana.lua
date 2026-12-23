@@ -125,8 +125,8 @@ function IceTargetMana.prototype:Update(unit)
 			return
 		end
 	else
-		-- SetAlpha clamps the secret max to [0, 1], hiding the bar only when the unit has no power
-		self.masterFrame:SetAlpha(self.maxMana)
+		-- max is secret, so hide the bar through alpha when the unit has no power
+		self.masterFrame:SetAlpha(IceHUD.AmountToAlpha(self.maxMana))
 	end
 	self:Show(true)
 

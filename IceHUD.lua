@@ -137,6 +137,43 @@ IceHUD.CanAccessValue = function(value)
 	return not canaccessvalue or canaccessvalue(value)
 end
 
+IceHUD.UnitHealthColor = function(unit, curve)
+	if hasanysecretcaps then
+		return curve:Evaluate(UnitHealthPercent(unit, true)):GetRGBA()
+	end
+
+	return UnitHealthPercent(unit, true, curve):GetRGBA()
+end
+
+IceHUD.UnitPowerColor = function(unit, powerType, curve)
+	if hasanysecretcaps then
+		return curve:Evaluate(UnitPowerPercent(unit, powerType, true)):GetRGBA()
+	end
+
+	return UnitPowerPercent(unit, powerType, true, curve):GetRGBA()
+end
+
+IceHUD.AddAlphaPoint = function(curve, x, alpha)
+	curve:AddPoint(x, CreateColor(1, 1, 1, alpha))
+end
+
+local nonZeroAlphaCurve
+-- an alpha for SetAlpha that hides at 0 and is opaque at 1 or more, even when the amount is secret
+IceHUD.AmountToAlpha = function(amount)
+	if not hasanysecretcaps or IceHUD.CanAccessValue(amount) then
+		return amount
+	end
+
+	if not nonZeroAlphaCurve then
+		nonZeroAlphaCurve = C_CurveUtil.CreateColorCurve()
+		nonZeroAlphaCurve:SetType(Enum.LuaCurveType.Linear)
+		IceHUD.AddAlphaPoint(nonZeroAlphaCurve, 0, 0)
+		IceHUD.AddAlphaPoint(nonZeroAlphaCurve, 1, 1)
+	end
+
+	return select(4, nonZeroAlphaCurve:Evaluate(amount):GetRGBA())
+end
+
 -- compatibility/feature flags
 IceHUD.CanShowTargetCasting = not IceHUD.WowClassic or LibClassicCasterino or (IceHUD.WowClassic and IceHUD.WowVer >= 11500)
 IceHUD.GetPlayerAuraBySpellID = _G["C_UnitAuras"] and C_UnitAuras.GetPlayerAuraBySpellID

@@ -26,10 +26,10 @@ local lastEditMarkerConfig = 1
 function IceBarElement.prototype:init(name, ...)
 	IceBarElement.super.prototype.init(self, name, ...)
 
-	if C_CurveUtil then
-		self.oocNotFullCurve = C_CurveUtil.CreateCurve()
+	if C_CurveUtil and C_CurveUtil.CreateColorCurve then
+		self.oocNotFullCurve = C_CurveUtil.CreateColorCurve()
 		self.oocNotFullCurve:SetType(Enum.LuaCurveType.Linear)
-		self.oocNotFullCurveBg = C_CurveUtil.CreateCurve()
+		self.oocNotFullCurveBg = C_CurveUtil.CreateColorCurve()
 		self.oocNotFullCurveBg:SetType(Enum.LuaCurveType.Linear)
 	end
 end
@@ -1062,14 +1062,14 @@ function IceBarElement.prototype:UpdateAlphaCurves()
 	local emptyAlpha = self.bTreatEmptyAsFull and 1.0 or 0.0
 
 	self.oocNotFullCurve:ClearPoints()
-	self.oocNotFullCurve:AddPoint(emptyAlpha, self.settings.alphaNotFull)
-	self.oocNotFullCurve:AddPoint(nearlyFullAlpha, self.settings.alphaNotFull)
-	self.oocNotFullCurve:AddPoint(fullAlpha, self.settings.alphaooc)
+	IceHUD.AddAlphaPoint(self.oocNotFullCurve, emptyAlpha, self.settings.alphaNotFull)
+	IceHUD.AddAlphaPoint(self.oocNotFullCurve, nearlyFullAlpha, self.settings.alphaNotFull)
+	IceHUD.AddAlphaPoint(self.oocNotFullCurve, fullAlpha, self.settings.alphaooc)
 
 	self.oocNotFullCurveBg:ClearPoints()
-	self.oocNotFullCurveBg:AddPoint(emptyAlpha, self.settings.alphaNotFullbg)
-	self.oocNotFullCurveBg:AddPoint(nearlyFullAlpha, self.settings.alphaNotFullbg)
-	self.oocNotFullCurveBg:AddPoint(fullAlpha, self.settings.alphaoocbg)
+	IceHUD.AddAlphaPoint(self.oocNotFullCurveBg, emptyAlpha, self.settings.alphaNotFullbg)
+	IceHUD.AddAlphaPoint(self.oocNotFullCurveBg, nearlyFullAlpha, self.settings.alphaNotFullbg)
+	IceHUD.AddAlphaPoint(self.oocNotFullCurveBg, fullAlpha, self.settings.alphaoocbg)
 end
 
 
@@ -1831,13 +1831,13 @@ function IceBarElement.prototype:UpdateAlpha(scale)
 		local curveAlpha, curveBgalpha
 
 		if self:IsHealthBar() and UnitHealthPercent then
-			curveAlpha = UnitHealthPercent(self.unit, true, self.oocNotFullCurve)
-			curveBgalpha = UnitHealthPercent(self.unit, true, self.oocNotFullCurveBg)
+			curveAlpha = select(4, IceHUD.UnitHealthColor(self.unit, self.oocNotFullCurve))
+			curveBgalpha = select(4, IceHUD.UnitHealthColor(self.unit, self.oocNotFullCurveBg))
 		end
 		local powerType = self:IsPowerBar()
 		if powerType and UnitPowerPercent then
-			curveAlpha = UnitPowerPercent(self.unit, powerType, true, self.oocNotFullCurve)
-			curveBgalpha = UnitPowerPercent(self.unit, powerType, true, self.oocNotFullCurveBg)
+			curveAlpha = select(4, IceHUD.UnitPowerColor(self.unit, powerType, self.oocNotFullCurve))
+			curveBgalpha = select(4, IceHUD.UnitPowerColor(self.unit, powerType, self.oocNotFullCurveBg))
 		end
 
 		if curveAlpha then

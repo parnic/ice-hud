@@ -47,63 +47,27 @@ function IceUnitBar.prototype:init(name, unit)
 end
 
 function IceUnitBar.prototype:SetColorCurve()
-	if not C_ColorUtil or not C_CurveUtil or not C_CurveUtil.CreateCurve then
+	if not C_ColorUtil or not C_CurveUtil or not C_CurveUtil.CreateColorCurve then
 		return
 	end
 
-	local minHP = self.settings.colors["MinHealthColor"]
-	local midHP = self.settings.colors["MidHealthColor"]
-	local maxHP = self.settings.colors["MaxHealthColor"]
-	-- have to split these up into components to avoid perf impact and massive garbage generation
-	-- when trying to pass in a color
-	if not self.hpColorCurveR then
-		self.hpColorCurveR = C_CurveUtil.CreateCurve()
-		self.hpColorCurveR:SetType(Enum.LuaCurveType.Linear)
-		self.hpColorCurveG = C_CurveUtil.CreateCurve()
-		self.hpColorCurveG:SetType(Enum.LuaCurveType.Linear)
-		self.hpColorCurveB = C_CurveUtil.CreateCurve()
-		self.hpColorCurveB:SetType(Enum.LuaCurveType.Linear)
+	if not self.hpColorCurve then
+		self.hpColorCurve = C_CurveUtil.CreateColorCurve()
+		self.hpColorCurve:SetType(Enum.LuaCurveType.Linear)
+		self.mpColorCurve = C_CurveUtil.CreateColorCurve()
+		self.mpColorCurve:SetType(Enum.LuaCurveType.Linear)
 	end
-	self.hpColorCurveR:ClearPoints()
-	self.hpColorCurveR:AddPoint(0, minHP.r)
-	self.hpColorCurveR:AddPoint(0.5, midHP.r)
-	self.hpColorCurveR:AddPoint(1, maxHP.r)
 
-	self.hpColorCurveG:ClearPoints()
-	self.hpColorCurveG:AddPoint(0, minHP.g)
-	self.hpColorCurveG:AddPoint(0.5, midHP.g)
-	self.hpColorCurveG:AddPoint(1, maxHP.g)
-
-	self.hpColorCurveB:ClearPoints()
-	self.hpColorCurveB:AddPoint(0, minHP.b)
-	self.hpColorCurveB:AddPoint(0.5, midHP.b)
-	self.hpColorCurveB:AddPoint(1, maxHP.b)
-
-	local minMP = self.settings.colors["MinManaColor"]
-	local midMP = self.settings.colors["MidManaColor"]
-	local maxMP = self.settings.colors["MaxManaColor"]
-	if not self.mpColorCurveR then
-		self.mpColorCurveR = C_CurveUtil.CreateCurve()
-		self.mpColorCurveR:SetType(Enum.LuaCurveType.Linear)
-		self.mpColorCurveG = C_CurveUtil.CreateCurve()
-		self.mpColorCurveG:SetType(Enum.LuaCurveType.Linear)
-		self.mpColorCurveB = C_CurveUtil.CreateCurve()
-		self.mpColorCurveB:SetType(Enum.LuaCurveType.Linear)
+	local function SetPoints(curve, min, mid, max)
+		curve:ClearPoints()
+		curve:AddPoint(0, CreateColor(min.r, min.g, min.b))
+		curve:AddPoint(0.5, CreateColor(mid.r, mid.g, mid.b))
+		curve:AddPoint(1, CreateColor(max.r, max.g, max.b))
 	end
-	self.mpColorCurveR:ClearPoints()
-	self.mpColorCurveR:AddPoint(0, minMP.r)
-	self.mpColorCurveR:AddPoint(0.5, midMP.r)
-	self.mpColorCurveR:AddPoint(1, maxMP.r)
 
-	self.mpColorCurveG:ClearPoints()
-	self.mpColorCurveG:AddPoint(0, minMP.g)
-	self.mpColorCurveG:AddPoint(0.5, midMP.g)
-	self.mpColorCurveG:AddPoint(1, maxMP.g)
-
-	self.mpColorCurveB:ClearPoints()
-	self.mpColorCurveB:AddPoint(0, minMP.b)
-	self.mpColorCurveB:AddPoint(0.5, midMP.b)
-	self.mpColorCurveB:AddPoint(1, maxMP.b)
+	local colors = self.settings.colors
+	SetPoints(self.hpColorCurve, colors["MinHealthColor"], colors["MidHealthColor"], colors["MaxHealthColor"])
+	SetPoints(self.mpColorCurve, colors["MinManaColor"], colors["MidManaColor"], colors["MaxManaColor"])
 end
 
 function IceUnitBar.prototype:SetUnit(unit)
@@ -331,10 +295,8 @@ function IceUnitBar.prototype:Update()
 		end
 	end
 
-	if self.hpColorCurveR then
-		local r = UnitHealthPercent(self.unit, true, self.hpColorCurveR)
-		local g = UnitHealthPercent(self.unit, true, self.hpColorCurveG)
-		local b = UnitHealthPercent(self.unit, true, self.hpColorCurveB)
+	if self.hpColorCurve then
+		local r, g, b = IceHUD.UnitHealthColor(self.unit, self.hpColorCurve)
 		self.scaleHPColorInst.r = r
 		self.scaleHPColorInst.g = g
 		self.scaleHPColorInst.b = b
@@ -346,10 +308,8 @@ function IceUnitBar.prototype:Update()
 		end
 	end
 
-	if self.mpColorCurveR then
-		local r = UnitPowerPercent(self.unit, powerType, true, self.mpColorCurveR)
-		local g = UnitPowerPercent(self.unit, powerType, true, self.mpColorCurveG)
-		local b = UnitPowerPercent(self.unit, powerType, true, self.mpColorCurveB)
+	if self.mpColorCurve then
+		local r, g, b = IceHUD.UnitPowerColor(self.unit, powerType, self.mpColorCurve)
 		self.scaleMPColorInst.r = r
 		self.scaleMPColorInst.g = g
 		self.scaleMPColorInst.b = b
