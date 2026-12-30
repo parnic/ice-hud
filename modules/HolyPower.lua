@@ -31,7 +31,7 @@ function HolyPower.prototype:init()
 	end
 	self.numericColor = "HolyPowerNumeric"
 	self.unitPower = SPELL_POWER_HOLY_POWER
-	self.minLevel = PALADINPOWERBAR_SHOW_LEVEL
+	self.minLevel = PALADINPOWERBAR_SHOW_LEVEL or 0
 	if IceHUD.WowVer >= 70000 and IceHUD.WowVer < 90000 then
 		self.requiredSpec = SPEC_PALADIN_RETRIBUTION
 	end

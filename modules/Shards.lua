@@ -50,7 +50,7 @@ function ShardCounter.prototype:init()
 	self:SetDefaultColor("ShardCounterNumeric", 218, 231, 31)
 
 	self.numericColor = "ShardCounterNumeric"
-	self.minLevel = SHARDBAR_SHOW_LEVEL
+	self.minLevel = (IceHUD.WowVer >= 50000 and IceHUD.WowVer < 60000) and 9 or 0
 
 	if IceHUD.WowVer >= 70000 then
 		self.runeHeight = 23
