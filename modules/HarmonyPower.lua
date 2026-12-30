@@ -69,7 +69,7 @@ function HarmonyPower.prototype:UpdateRunePower(event, arg1, arg2)
 		local oldNumRunes = self.numRunes
 		self.numRunes = numRunes
 
-		self:CreateRuneFrame()
+		self:CreateFrame()
 
 		if oldNumRunes < self.numRunes and #self.frame.graphical >= self.numRunes then
 			for i=oldNumRunes, self.numRunes do

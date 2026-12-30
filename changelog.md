@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.17.39
+
+- Fix Holy Power, Chi and Shadow Orb runes overlapping until the next redraw when their maximum changes, such as Holy Power right after logging in.
+
 ## v1.17.38
 
 - Fix "Secret value does not have an allowed capability" errors on 12.2.

@@ -121,7 +121,7 @@ function HolyPower.prototype:UpdateRunePower(event)
 		end
 		self.numRunes = numRunes
 
-		self:CreateRuneFrame()
+		self:CreateFrame()
 
 		if numRunes > oldNumRunes then
 			for i=oldNumRunes + 1, #self.frame.graphical do

@@ -101,7 +101,7 @@ function ShadowOrbs.prototype:UpdateRunePower()
 		end
 		self.numRunes = numRunes
 
-		self:CreateRuneFrame()
+		self:CreateFrame()
 	end
 	ShadowOrbs.super.prototype.UpdateRunePower(self)
 end
