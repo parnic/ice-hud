@@ -4,6 +4,7 @@
 
 - Fix Holy Power, Chi and Shadow Orb runes overlapping until the next redraw when their maximum changes, such as Holy Power right after logging in.
 - Fix Holy Power and Soul Shards not showing on characters below level 9 on clients that no longer restrict the power unlock to level 9.
+- Add a "Graphical Modern" display mode for Holy Power that uses Blizzard's newer rune art, on clients that have it.
 
 ## v1.17.38
 

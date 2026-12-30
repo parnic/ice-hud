@@ -6,6 +6,11 @@ if Enum and Enum.PowerType then
 	SPELL_POWER_HOLY_POWER = Enum.PowerType.HolyPower
 end
 
+local MODERN_MODE = "Graphical Modern"
+local MODERN_RUNE_SIZE = 28
+local hasModernRunes = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("uf-holypower-rune1-active") ~= nil
+local modernCoords = {{0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}}
+
 function HolyPower.prototype:init()
 	HolyPower.super.prototype.init(self, "HolyPower")
 
@@ -29,6 +34,7 @@ function HolyPower.prototype:init()
 			{0.15234375, 0.25781250, 0.64843750, 0.81250000},
 		}
 	end
+	self.classicCoords = self.runeCoords
 	self.numericColor = "HolyPowerNumeric"
 	self.unitPower = SPELL_POWER_HOLY_POWER
 	self.minLevel = PALADINPOWERBAR_SHOW_LEVEL or 0
@@ -45,21 +51,29 @@ function HolyPower.prototype:init()
 	end
 end
 
+function HolyPower.prototype:UsesModernRunes()
+	return hasModernRunes and self.moduleSettings.runeMode == MODERN_MODE
+end
+
+function HolyPower.prototype:GetRuneMode()
+	local mode = HolyPower.super.prototype.GetRuneMode(self)
+	return mode == MODERN_MODE and "Graphical" or mode
+end
+
 function HolyPower.prototype:SetDisplayMode()
-	local updated = false
-	if self.moduleSettings.runeMode == "Graphical" then
-		if self.runeHeight ~= 22 then
-			self.runeHeight = 22
-			updated = true
-		end
-	else
-		if self.runeHeight ~= self.runeWidth then
-			self.runeHeight = self.runeWidth
-			updated = true
-		end
+	local modern = self:UsesModernRunes()
+	local width = modern and MODERN_RUNE_SIZE or IceClassPowerCounter.prototype.runeWidth
+	local height = width
+	if not modern and self:GetRuneMode() == "Graphical" then
+		height = 22
 	end
 
-	if updated then
+	self.runeCoords = modern and modernCoords or self.classicCoords
+
+	if self.runeWidth ~= width or self.runeHeight ~= height then
+		self.runeWidth = width
+		self.runeHeight = height
+		self.frame:SetHeight(height)
 		self:CreateRuneFrame()
 	end
 
@@ -71,11 +85,38 @@ function HolyPower.prototype:GetOptions()
 
 	opts.hideBlizz.desc = L["Hides Blizzard Holy Power frame and disables all events related to it.\n\nNOTE: Blizzard attaches the holy power UI to the player's unitframe, so if you have that hidden in PlayerHealth, then this won't do anything."]
 
+	if hasModernRunes then
+		table.insert(opts.displayMode.values, MODERN_MODE)
+	end
+
 	return opts
 end
 
+function HolyPower.prototype:SetupRuneTexture(rune)
+	HolyPower.super.prototype.SetupRuneTexture(self, rune)
+
+	local graphical = self.frame.graphical[rune]
+	local point = self:UsesModernRunes() and "CENTER" or "BOTTOM"
+	graphical.rune:ClearAllPoints()
+	graphical.rune:SetPoint(point, graphical, point)
+	self:SetRuneCoords(rune, 1)
+end
+
+function HolyPower.prototype:SetRuneCoords(rune, percent)
+	HolyPower.super.prototype.SetRuneCoords(self, rune, percent)
+
+	if self:UsesModernRunes() then
+		local info = C_Texture.GetAtlasInfo(self:GetRuneAtlas(rune))
+		self.frame.graphical[rune].rune:SetSize(info.width, info.height)
+	end
+end
+
+function HolyPower.prototype:GetRuneAtlas(rune)
+	return "uf-holypower-rune"..rune.."-active"
+end
+
 function HolyPower.prototype:GetRuneTexture(rune)
-	if not rune or rune ~= tonumber(rune) then
+	if self:UsesModernRunes() or not rune or rune ~= tonumber(rune) then
 		return
 	end
 	--return "Paladin-Rune0"..rune..".png"

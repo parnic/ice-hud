@@ -332,7 +332,7 @@ function IceClassPowerCounter.prototype:GetOptions()
 			return not self.moduleSettings.enabled
 		end,
 		hidden = function()
-			return self.moduleSettings.runeMode == "Numeric" or self.moduleSettings.runeMode == "Graphical"
+			return self:GetRuneMode() == "Numeric" or self:GetRuneMode() == "Graphical"
 		end,
 		order = 38,
 	}
@@ -354,7 +354,7 @@ function IceClassPowerCounter.prototype:GetOptions()
 			return not self.moduleSettings.enabled or not self.moduleSettings.gradient
 		end,
 		hidden = function()
-			return self.moduleSettings.runeMode == "Numeric" or self.moduleSettings.runeMode == "Graphical"
+			return self:GetRuneMode() == "Numeric" or self:GetRuneMode() == "Graphical"
 		end,
 		order = 39,
 	}
@@ -374,7 +374,7 @@ function IceClassPowerCounter.prototype:GetOptions()
 			return not self.moduleSettings.enabled
 		end,
 		hidden = function()
-			return self.moduleSettings.runeMode == "Numeric" or self.moduleSettings.runeMode == "Graphical"
+			return self:GetRuneMode() == "Numeric" or self:GetRuneMode() == "Graphical"
 		end,
 		order = 40,
 	}
