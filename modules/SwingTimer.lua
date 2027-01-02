@@ -39,6 +39,13 @@ if IceHUD.HasNativeSwingTimer then
 	handNames.Ranged = L["Ranged"]
 end
 
+local STOP_COLOR = {0.90, 0.16, 0.16}
+local MOVING_COLOR = {1.00, 0.75, 0.16}
+local LINE_COLOR = {1, 1, 1}
+local LINE_HEIGHT = 2
+local MAX_LAG = 1
+local MAX_LATE = 2
+
 -- Constructor --
 function SwingTimer.prototype:init(name, defaultHand, defaultOffset, defaultColor)
 	SwingTimer.super.prototype.init(self, name or "SwingTimer")
@@ -66,6 +73,16 @@ function SwingTimer.prototype:Enable(core)
 		self:RegisterEvent("UNIT_ATTACK_SPEED", "AttackSpeedChanged")
 	end
 
+	if IceHUD.HasNativeSwingTimer then
+		self.isMoving = false
+		-- nil until the first event, and treated as shooting
+		self.autoRepeat = nil
+		pcall(self.RegisterEvent, self, "PLAYER_STARTED_MOVING", "MovementChanged")
+		pcall(self.RegisterEvent, self, "PLAYER_STOPPED_MOVING", "MovementChanged")
+		pcall(self.RegisterEvent, self, "START_AUTOREPEAT_SPELL", "AutoRepeatChanged")
+		pcall(self.RegisterEvent, self, "STOP_AUTOREPEAT_SPELL", "AutoRepeatChanged")
+	end
+
 	self:Show(false)
 
 	self.frame:SetFrameStrata(IceHUD.IceCore:DetermineStrata(IceElement.defaultStrata))
@@ -86,6 +103,10 @@ function SwingTimer.prototype:GetDefaultSettings()
 	settings["bAllowExpand"] = false
 	settings["hand"] = self.defaultHand
 	settings["showRemaining"] = true
+	settings["showStopZone"] = true
+	settings["stopWindow"] = 0.5
+	settings["stopUseLag"] = true
+	settings["stopMargin"] = 0.05
 
 	return settings
 end
@@ -133,6 +154,80 @@ function SwingTimer.prototype:GetOptions()
 		order = 22,
 	}
 
+	if handNames.Ranged then
+		local function notRanged()
+			return self:TrackedHand() ~= "Ranged"
+		end
+		local function zoneOff()
+			return not self.moduleSettings.enabled or not self.moduleSettings.showStopZone
+		end
+
+		opts["showStopZone"] = {
+			type = 'toggle',
+			name = L["Show when to stop moving"],
+			desc = L["Marks the end of the ranged swing, when you have to stand still for the shot to go off in time. Red means stand still, amber means you are moving and delaying the shot."],
+			get = function()
+				return self.moduleSettings.showStopZone
+			end,
+			set = function(info, v)
+				self.moduleSettings.showStopZone = v
+				self:StopSwing()
+			end,
+			disabled = function()
+				return not self.moduleSettings.enabled
+			end,
+			hidden = notRanged,
+			order = 24,
+		}
+
+		opts["stopWindow"] = {
+			type = 'range',
+			name = L["Stand still time"],
+			desc = L["Seconds you have to stand still before the shot."],
+			min = 0, max = 1, step = 0.05,
+			get = function()
+				return self.moduleSettings.stopWindow
+			end,
+			set = function(info, v)
+				self.moduleSettings.stopWindow = v
+			end,
+			disabled = zoneOff,
+			hidden = notRanged,
+			order = 25,
+		}
+
+		opts["stopUseLag"] = {
+			type = 'toggle',
+			name = L["Add my lag"],
+			desc = L["Starts the stand still zone earlier by your world latency, so that the server sees you stop in time."],
+			get = function()
+				return self.moduleSettings.stopUseLag
+			end,
+			set = function(info, v)
+				self.moduleSettings.stopUseLag = v
+			end,
+			disabled = zoneOff,
+			hidden = notRanged,
+			order = 26,
+		}
+
+		opts["stopMargin"] = {
+			type = 'range',
+			name = L["Safety margin"],
+			desc = L["Extra seconds added to the stand still zone, to cover small lag spikes."],
+			min = 0, max = 0.5, step = 0.01,
+			get = function()
+				return self.moduleSettings.stopMargin
+			end,
+			set = function(info, v)
+				self.moduleSettings.stopMargin = v
+			end,
+			disabled = zoneOff,
+			hidden = notRanged,
+			order = 27,
+		}
+	end
+
 	return opts
 end
 
@@ -156,6 +251,71 @@ function SwingTimer.prototype:GetSwingDuration()
 	return speed and speed > 0 and speed or nil
 end
 
+function SwingTimer.prototype:UsesStopZone()
+	return IceHUD.HasNativeSwingTimer and self.moduleSettings.showStopZone and self:TrackedHand() == "Ranged"
+end
+
+function SwingTimer.prototype:MovementChanged(event)
+	self.isMoving = event == "PLAYER_STARTED_MOVING"
+end
+
+function SwingTimer.prototype:AutoRepeatChanged(event)
+	self.autoRepeat = event == "START_AUTOREPEAT_SPELL"
+end
+
+-- The swing event arrives half a round trip late and the stop takes the other half to reach the server
+function SwingTimer.prototype:GetStopTime()
+	local lag = 0
+	if self.moduleSettings.stopUseLag then
+		local world = select(4, GetNetStats())
+		if world and IceHUD.CanAccessValue(world) then
+			lag = IceHUD:Clamp(world / 1000, 0, MAX_LAG)
+		end
+	end
+
+	return self.moduleSettings.stopWindow + lag + self.moduleSettings.stopMargin
+end
+
+function SwingTimer.prototype:DrawSegment(segment, from, to, color, alpha)
+	if to - from <= 0.001 then
+		segment:Hide()
+		return
+	end
+
+	if self:BarFillReverse() then
+		from, to = 1 - to, 1 - from
+	end
+
+	local height = self.settings.barHeight
+	if self:BarFillInverse() then
+		self:SetPlainBarSegment(segment, from, to, -height * from, height * (to - from))
+	else
+		self:SetPlainBarSegment(segment, 1 - to, 1 - from, height * from, height * (to - from))
+	end
+	self:SetBarFrameColorRGBA(segment, color[1], color[2], color[3], alpha)
+	segment:Show()
+end
+
+function SwingTimer.prototype:HideStopZone()
+	if self.stopZone then
+		self.stopZone:Hide()
+		self.stopZoneLit:Hide()
+		self.stopLine:Hide()
+	end
+end
+
+function SwingTimer.prototype:UpdateStopZone(progress)
+	local stopAt = self.stopAt
+	local color = STOP_COLOR
+	if self.isMoving and progress >= stopAt then
+		color = MOVING_COLOR
+	end
+
+	self:DrawSegment(self.stopZoneLit, stopAt, progress, color, 1)
+	self:DrawSegment(self.stopZone, math.max(stopAt, progress), 1, color, 0.35)
+	self:DrawSegment(self.stopLine, stopAt, math.min(stopAt + LINE_HEIGHT / self.settings.barHeight, 1), LINE_COLOR, 0.9)
+end
+
 function SwingTimer.prototype:StartSwing(duration)
 	if not duration or duration <= 0 then
 		return
@@ -163,6 +323,8 @@ function SwingTimer.prototype:StartSwing(duration)
 
 	self.startTime = GetTime()
 	self.duration = duration
+	self.stopAt = self:UsesStopZone() and IceHUD:Clamp(1 - self:GetStopTime() / duration, 0, 1) or nil
+	self:HideStopZone()
 
 	self:HideStaleFill()
 	self:UpdateBar(0, self.elementName)
@@ -201,6 +363,8 @@ end
 function SwingTimer.prototype:StopSwing()
 	self.startTime = nil
 	self.duration = nil
+	self.stopAt = nil
+	self:HideStopZone()
 	self.revealPending = nil
 	self.barFrame:SetAlpha(1)
 
@@ -265,16 +429,26 @@ function SwingTimer.prototype:MyOnUpdate()
 	end
 
 	local remaining = self.startTime + self.duration - GetTime()
-	if remaining <= 0 then
+	local stopAt = self.autoRepeat ~= false and self.stopAt or nil
+
+	-- Moving holds the shot back, so keep the bar full until it goes off
+	if remaining <= 0 and not (stopAt and remaining > -MAX_LATE) then
 		self:StopSwing()
 		return
 	end
 
-	self:UpdateBar(IceHUD:Clamp((self.duration - remaining) / self.duration, 0, 1), self.elementName)
+	local progress = IceHUD:Clamp((self.duration - remaining) / self.duration, 0, 1)
+	self:UpdateBar(stopAt and math.min(progress, stopAt) or progress, self.elementName)
 	self:RevealFill()
 
+	if stopAt then
+		self:UpdateStopZone(progress)
+	else
+		self:HideStopZone()
+	end
+
 	if self.moduleSettings.showRemaining then
-		self:SetBottomText1(string.format("%.1f", remaining))
+		self:SetBottomText1(string.format(remaining > 0 and "%.1f" or "+%.1f", math.abs(remaining)))
 	end
 end
 
@@ -282,6 +456,13 @@ function SwingTimer.prototype:CreateFrame()
 	SwingTimer.super.prototype.CreateFrame(self)
 
 	self:SetBarColorRGBA(self:GetColor(self.elementName, 0.8))
+
+	if IceHUD.HasNativeSwingTimer then
+		self.stopZone = self:BarFactory(self.stopZone, IceElement.aboveDefaultStrata, "ARTWORK", "StopZone", true)
+		self.stopZoneLit = self:BarFactory(self.stopZoneLit, IceElement.aboveDefaultStrata, "ARTWORK", "StopZoneLit", true)
+		self.stopLine = self:BarFactory(self.stopLine, IceElement.aboveDefaultStrata, "OVERLAY", "StopLine", true)
+		self:HideStopZone()
+	end
 end
 
 function SwingTimer.prototype:ToggleMoveHint()
