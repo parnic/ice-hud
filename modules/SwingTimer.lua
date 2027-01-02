@@ -103,6 +103,7 @@ function SwingTimer.prototype:GetDefaultSettings()
 	settings["bAllowExpand"] = false
 	settings["hand"] = self.defaultHand
 	settings["showRemaining"] = true
+	settings["huntersOnly"] = false
 	settings["showStopZone"] = true
 	settings["stopWindow"] = 0.5
 	settings["stopUseLag"] = true
@@ -152,6 +153,23 @@ function SwingTimer.prototype:GetOptions()
 			return not self.moduleSettings.enabled
 		end,
 		order = 22,
+	}
+
+	opts["huntersOnly"] = {
+		type = 'toggle',
+		name = L["Hunters only"],
+		desc = L["Only show this bar on hunters. Useful when several characters share a profile."],
+		get = function()
+			return self.moduleSettings.huntersOnly
+		end,
+		set = function(info, v)
+			self.moduleSettings.huntersOnly = v
+			self:StopSwing()
+		end,
+		disabled = function()
+			return not self.moduleSettings.enabled
+		end,
+		order = 23,
 	}
 
 	if handNames.Ranged then
@@ -251,6 +269,10 @@ function SwingTimer.prototype:GetSwingDuration()
 	return speed and speed > 0 and speed or nil
 end
 
+function SwingTimer.prototype:IsAllowedForClass()
+	return not self.moduleSettings.huntersOnly or select(2, UnitClass("player")) == "HUNTER"
+end
+
 function SwingTimer.prototype:UsesStopZone()
 	return IceHUD.HasNativeSwingTimer and self.moduleSettings.showStopZone and self:TrackedHand() == "Ranged"
 end
@@ -317,7 +339,7 @@ function SwingTimer.prototype:UpdateStopZone(progress)
 end
 
 function SwingTimer.prototype:StartSwing(duration)
-	if not duration or duration <= 0 then
+	if not duration or duration <= 0 or not self:IsAllowedForClass() then
 		return
 	end
 
